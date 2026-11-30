@@ -11,12 +11,12 @@ An **AI-powered study assistant** that helps students learn smarter by generatin
 
 ## 🚀 Features
 
-- 🤖 **AI-Powered Q\&A** – Get instant answers and explanations.
-- 📑 **Summarization** – Summarize long texts into key points.
-- 🎯 **Study Guidance** – Personalized recommendations for learners.
-- 🔒 **Secure Backend** – Flask backend with authentication & validation.
-- 🛢️ **Database Support** – Store user sessions and data in **MySQL**.
-- ⚡ **Scalable Deployment** – Served with **Gunicorn** for production.
+- **AI-Powered Q\&A** – Get instant answers and explanations.
+- **Summarization** – Summarize long texts into key points.
+- **Study Guidance** – Personalized recommendations for learners.
+- **Secure Backend** – Flask backend with authentication & validation.
+- **Database Support** – Store user sessions and data in **MySQL**.
+- **Scalable Deployment** – Served with **Gunicorn** for production.
 
 ## 🛠️ Tech Stack
 
