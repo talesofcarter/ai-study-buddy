@@ -97,3 +97,22 @@ export interface SetSummary {
   readonly matches: number;
   readonly counts: DifficultyCounts;
 }
+
+export interface ProfileInput {
+  readonly name: string;
+  readonly email: string;
+}
+
+/** What the backend says about the caller's generation allowance. */
+export interface Usage {
+  readonly limit: number;
+  readonly used: number;
+  readonly remaining: number;
+  /** ISO 8601 while locked out, otherwise null. */
+  readonly lockedUntil: string | null;
+}
+
+export interface Session {
+  readonly token: string;
+  readonly user: UserProfile;
+}

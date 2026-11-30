@@ -1,27 +1,16 @@
 import { isSubjectId } from "../data/subjects";
-import type {
-  Archive,
-  CardDraft,
-  Difficulty,
-  Flashcard,
-  NewStudySet,
-  StudySet,
-  SubjectId,
-} from "../types";
+import type { Archive, Difficulty, Flashcard, StudySet } from "../types";
 import { isRecord } from "./guards";
-import { createId } from "./id";
-import type { StorageSchema } from "./storage";
 
 export const EMPTY_ARCHIVE: Archive = { sets: [], cards: [] };
 
-const TITLE_MAX = 48;
 const DIFFICULTIES: readonly string[] = ["unrated", "easy", "medium", "hard"];
 
 function isDifficulty(value: unknown): value is Difficulty {
   return typeof value === "string" && DIFFICULTIES.includes(value);
 }
 
-function parseList<T>(
+export function parseList<T>(
   raw: unknown,
   parseItem: (item: unknown) => T | null,
 ): T[] {
@@ -32,7 +21,7 @@ function parseList<T>(
   });
 }
 
-function parseSet(raw: unknown): StudySet | null {
+export function parseSet(raw: unknown): StudySet | null {
   if (!isRecord(raw)) return null;
   const { id, title, subjects, createdAt } = raw;
   if (
@@ -46,7 +35,7 @@ function parseSet(raw: unknown): StudySet | null {
   return { id, title, subjects: subjects.filter(isSubjectId), createdAt };
 }
 
-function parseCard(raw: unknown): Flashcard | null {
+export function parseCard(raw: unknown): Flashcard | null {
   if (!isRecord(raw)) return null;
   const { id, studySetId, question, answer, createdAt } = raw;
   if (
@@ -72,72 +61,6 @@ function parseCard(raw: unknown): Flashcard | null {
     difficulty: isDifficulty(raw.difficulty) ? raw.difficulty : "unrated",
     bookmarked: raw.bookmarked === true,
     createdAt,
-  };
-}
-
-/** One archive per profile. Create the schema once per email (see ArchiveProvider). */
-export function createArchiveSchema(email: string): StorageSchema<Archive> {
-  return {
-    key: `archive:${email}`,
-    version: 1,
-    fallback: EMPTY_ARCHIVE,
-    parse: (raw) => {
-      if (!isRecord(raw)) return null;
-      const sets = parseList(raw.sets, parseSet);
-      const setIds = new Set(sets.map((set) => set.id));
-      // Drop orphaned cards so a damaged entry can't break the UI later.
-      const cards = parseList(raw.cards, parseCard).filter((card) =>
-        setIds.has(card.studySetId),
-      );
-      return { sets, cards };
-    },
-  };
-}
-
-function deriveTitle(notes: string): string {
-  const firstLine =
-    notes
-      .split(/\r?\n/)
-      .map((line) => line.replace(/^[#>*\-\s]+/, "").trim())
-      .find((line) => line.length > 0) ?? "";
-  if (firstLine.length === 0) return "Untitled set";
-  return firstLine.length > TITLE_MAX
-    ? `${firstLine.slice(0, TITLE_MAX - 1).trimEnd()}…`
-    : firstLine;
-}
-
-interface SetInput {
-  readonly title: string;
-  readonly notes: string;
-  readonly subjects: readonly SubjectId[];
-}
-
-/** Gives generator output a client-side identity so ids never depend on the backend. */
-export function buildStudySet(
-  input: SetInput,
-  drafts: readonly CardDraft[],
-): NewStudySet {
-  const createdAt = new Date().toISOString();
-  const setId = createId();
-  const title = input.title.trim() || deriveTitle(input.notes);
-
-  const cards = drafts.map(
-    (draft): Flashcard => ({
-      id: createId(),
-      studySetId: setId,
-      question: draft.question,
-      answer: draft.answer,
-      explanation: draft.explanation,
-      tags: draft.tags.length > 0 ? draft.tags : input.subjects,
-      difficulty: "unrated",
-      bookmarked: false,
-      createdAt,
-    }),
-  );
-
-  return {
-    set: { id: setId, title, subjects: input.subjects, createdAt },
-    cards,
   };
 }
 

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
-  generateCards,
+  fetchUsage,
+  generateStudySet,
   isAbortError,
   raceAbort,
   toApiError,
   waitForBackend,
   type GenerateInput,
 } from "../lib/api";
-import type { CardDraft } from "../types";
+import type { NewStudySet, Usage } from "../types";
+import { useSession } from "./useSession";
 
 export type BackendStatus = "checking" | "ready" | "unreachable";
 export type GeneratorPhase = "idle" | "waking" | "generating";
@@ -20,17 +22,24 @@ interface UseGenerator {
   backend: BackendStatus;
   phase: GeneratorPhase;
   error: ApiError | null;
-  /** Resolves to the drafts, or null if it failed (see `error`) or was cancelled. */
-  generate: (input: GenerateInput) => Promise<readonly CardDraft[] | null>;
+  /** The caller's allowance, straight from the server. Null until first known. */
+  usage: Usage | null;
+  /** Resolves to the saved set, or null if it failed (see `error`/`usage`) or was cancelled. */
+  generate: (input: GenerateInput) => Promise<NewStudySet | null>;
   cancel: () => void;
   retryWake: () => void;
+  refreshUsage: () => void;
   clearError: () => void;
 }
 
 export function useGenerator(): UseGenerator {
+  const { session, signOut } = useSession();
+  const token = session?.token ?? "";
+
   const [backend, setBackend] = useState<BackendStatus>("checking");
   const [phase, setPhase] = useState<GeneratorPhase>("idle");
   const [error, setError] = useState<ApiError | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
 
   const lifetimeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -74,8 +83,21 @@ export function useGenerator(): UseGenerator {
     };
   }, [wake]);
 
+  const refreshUsage = useCallback((): void => {
+    const lifetime = lifetimeRef.current;
+    if (!lifetime || !token) return;
+    fetchUsage(token, lifetime.signal).then(setUsage, (reason: unknown) => {
+      if (toApiError(reason).kind === "unauthorized") signOut();
+    });
+  }, [token, signOut]);
+
+  // Learn the allowance once the server is awake.
+  useEffect(() => {
+    if (backend === "ready") refreshUsage();
+  }, [backend, refreshUsage]);
+
   const generate = useCallback(
-    async (input: GenerateInput): Promise<readonly CardDraft[] | null> => {
+    async (input: GenerateInput): Promise<NewStudySet | null> => {
       const controller = new AbortController();
       requestRef.current = controller;
       setError(null);
@@ -86,19 +108,33 @@ export function useGenerator(): UseGenerator {
           await raceAbort(wake(), controller.signal);
         }
         setPhase("generating");
-        const drafts = await generateCards(input, controller.signal);
+        const result = await generateStudySet(token, input, controller.signal);
         lastOkRef.current = Date.now();
-        return drafts;
+        setUsage(result.usage);
+        return { set: result.set, cards: result.cards };
       } catch (reason) {
         const apiError = toApiError(reason);
-        if (apiError.kind !== "aborted") setError(apiError);
+        if (apiError.kind === "unauthorized") {
+          signOut();
+        } else if (apiError.kind === "quota") {
+          // Locked out: switch the page to the lockout notice, then confirm with the server.
+          setUsage((previous) => ({
+            limit: previous?.limit ?? 3,
+            used: previous?.limit ?? 3,
+            remaining: 0,
+            lockedUntil: apiError.retryAt,
+          }));
+          refreshUsage();
+        } else if (apiError.kind !== "aborted") {
+          setError(apiError);
+        }
         return null;
       } finally {
         if (requestRef.current === controller) requestRef.current = null;
         setPhase("idle");
       }
     },
-    [wake],
+    [wake, token, signOut, refreshUsage],
   );
 
   const cancel = useCallback(() => requestRef.current?.abort(), []);
@@ -107,5 +143,15 @@ export function useGenerator(): UseGenerator {
   }, [wake]);
   const clearError = useCallback(() => setError(null), []);
 
-  return { backend, phase, error, generate, cancel, retryWake, clearError };
+  return {
+    backend,
+    phase,
+    error,
+    usage,
+    generate,
+    cancel,
+    retryWake,
+    refreshUsage,
+    clearError,
+  };
 }

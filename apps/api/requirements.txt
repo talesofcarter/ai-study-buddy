@@ -1,6 +1,11 @@
-Flask
-Flask-Cors
-python-dotenv
-requests
-gunicorn
-psycopg2-binary
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+sqlalchemy[asyncio]>=2.0.30
+asyncpg>=0.29
+alembic>=1.13
+pydantic>=2.7
+pydantic-settings>=2.3
+email-validator>=2.1
+pyjwt>=2.8
+anthropic>=0.40
+slowapi>=0.1.9
