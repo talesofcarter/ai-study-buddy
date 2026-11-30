@@ -5,52 +5,52 @@ import { BackendStatusBadge } from "../generator/BackendStatusBadge";
 import { GenerationProgress } from "../generator/GenerationProgress";
 import { GenerationResult } from "../generator/GenerationResult";
 import {
-  GeneratorDrawer,
+  GeneratorForm,
   type GeneratorValues,
-} from "../generator/GeneratorDrawer";
-import { GeneratorIdle } from "../generator/GeneratorIdle";
+} from "../generator/GeneratorForm";
+import { LockedNotice, UsageSummary } from "../generator/UsageNotice";
 import { Button } from "../ui/Button";
 import { useArchive } from "../../hooks/useArchive";
 import { useGenerator } from "../../hooks/useGenerator";
-import { buildStudySet } from "../../lib/archive";
 import type { NewStudySet } from "../../types";
 
-type View = "idle" | "progress" | "result";
+type View = "form" | "progress" | "result" | "locked";
 
 const EMPTY_VALUES: GeneratorValues = { title: "", notes: "", subjects: [] };
 
 export function GeneratorScreen() {
-  const { addSet } = useArchive();
+  const { addGenerated } = useArchive();
   const generator = useGenerator();
   const reduceMotion = useReducedMotion();
   const [values, setValues] = useState<GeneratorValues>(EMPTY_VALUES);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [saved, setSaved] = useState<NewStudySet | null>(null);
 
-  let view: View = "idle";
+  const { usage } = generator;
+  // The server decides when someone is locked out; the page just reflects it.
+  const locked = usage !== null && usage.remaining === 0;
+
+  let view: View = "form";
   if (generator.phase !== "idle") view = "progress";
   else if (saved) view = "result";
+  else if (locked) view = "locked";
 
   const handleSubmit = async (input: GeneratorValues): Promise<void> => {
     setValues(input);
-    setDrawerOpen(false);
     setSaved(null);
 
-    const drafts = await generator.generate({
+    // Generating also saves the set on the server.
+    const result = await generator.generate({
+      title: input.title,
       notes: input.notes,
       subjects: input.subjects,
     });
 
-    if (!drafts) {
-      // Failed or cancelled: bring the form back with the notes intact
-      // (and the error message, if there is one).
-      setDrawerOpen(true);
-      return;
-    }
+    // Failed or cancelled: the form is still on the page with the notes
+    // intact (and the error message, if there is one).
+    if (!result) return;
 
-    const built = buildStudySet(input, drafts);
-    addSet(built.set, built.cards);
-    setSaved(built);
+    addGenerated(result.set, result.cards);
+    setSaved(result);
     setValues(EMPTY_VALUES);
   };
 
@@ -72,19 +72,18 @@ export function GeneratorScreen() {
         </h1>
         <p className="hidden lg:block">
           Paste what you're studying. It becomes question-and-answer cards,
-          saved to this profile's archive.
+          saved to your archive.
         </p>
-        <Button
-          onClick={() => setDrawerOpen(true)}
-          disabled={view === "progress"}
-          aria-haspopup="dialog"
-          aria-expanded={drawerOpen}
-        >
-          <Sparkles className="h-5 w-5" aria-hidden="true" />
-          New set
-        </Button>
 
-        <div className="w-full lg:w-auto">
+        {view === "result" ? (
+          <Button onClick={() => setSaved(null)}>
+            <Sparkles className="h-5 w-5" aria-hidden="true" />
+            New set
+          </Button>
+        ) : null}
+
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-4 lg:flex-col lg:items-start">
+          <UsageSummary usage={usage} />
           <BackendStatusBadge
             status={generator.backend}
             onRetry={generator.retryWake}
@@ -99,13 +98,25 @@ export function GeneratorScreen() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={view}
-            className="flex min-h-0 flex-1 flex-col justify-center"
+            className={
+              view === "form"
+                ? "flex min-h-0 flex-1 flex-col"
+                : "flex min-h-0 flex-1 flex-col justify-center"
+            }
             initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
           >
-            {view === "idle" ? <GeneratorIdle /> : null}
+            {view === "form" ? (
+              <GeneratorForm
+                values={values}
+                error={generator.error?.message ?? null}
+                remaining={usage?.remaining ?? null}
+                onChange={setValues}
+                onSubmit={(input) => void handleSubmit(input)}
+              />
+            ) : null}
 
             {view === "progress" &&
             (generator.phase === "waking" ||
@@ -119,22 +130,13 @@ export function GeneratorScreen() {
             {view === "result" && saved ? (
               <GenerationResult saved={saved} />
             ) : null}
+
+            {view === "locked" && usage ? (
+              <LockedNotice usage={usage} onExpired={generator.refreshUsage} />
+            ) : null}
           </motion.div>
         </AnimatePresence>
       </section>
-
-      <AnimatePresence>
-        {drawerOpen ? (
-          <GeneratorDrawer
-            key="drawer"
-            values={values}
-            error={generator.error?.message ?? null}
-            onChange={setValues}
-            onSubmit={(input) => void handleSubmit(input)}
-            onClose={() => setDrawerOpen(false)}
-          />
-        ) : null}
-      </AnimatePresence>
     </div>
   );
 }

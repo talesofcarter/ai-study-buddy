@@ -14,12 +14,14 @@ import { HomeScreen } from "./components/screens/HomeScreen";
 import { ArchiveScreen } from "./components/screens/ArchiveScreen";
 import { SetScreen } from "./components/screens/SetScreen";
 import { ArchiveProvider } from "./context/ArchiveProvider";
+import { SessionProvider } from "./context/SessionProvider";
+import { useSession } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
-import { useUser } from "./hooks/useUser";
 
 function AppShell() {
   const { theme, toggleTheme } = useTheme();
-  const { user, saveProfile, clearProfile } = useUser();
+  const { session, signIn, signOut } = useSession();
+  const user = session?.user ?? null;
   const reduceMotion = useReducedMotion();
   const location = useLocation();
 
@@ -45,14 +47,12 @@ function AppShell() {
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
           {user ? (
-            // key={email}: a different profile always gets a fresh archive.
-            <ArchiveProvider key={user.email} email={user.email}>
+            // key={email}: a different account always starts from a fresh archive.
+            <ArchiveProvider key={user.email}>
               <Routes location={location}>
                 <Route
                   path="/"
-                  element={
-                    <HomeScreen user={user} onSwitchProfile={clearProfile} />
-                  }
+                  element={<HomeScreen user={user} onSwitchProfile={signOut} />}
                 />
                 <Route path="/generate" element={<GeneratorScreen />} />
                 <Route path="/archive" element={<ArchiveScreen />} />
@@ -61,7 +61,7 @@ function AppShell() {
               </Routes>
             </ArchiveProvider>
           ) : (
-            <OnboardingScreen onComplete={saveProfile} />
+            <OnboardingScreen onComplete={signIn} />
           )}
         </motion.main>
       </AnimatePresence>
@@ -72,7 +72,9 @@ function AppShell() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppShell />
+      <SessionProvider>
+        <AppShell />
+      </SessionProvider>
     </BrowserRouter>
   );
 }

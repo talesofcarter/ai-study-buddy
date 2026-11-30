@@ -51,7 +51,9 @@ export function LockedNotice({ usage, onExpired }: LockedNoticeProps) {
     return () => window.clearInterval(timer);
   }, [lockedUntil, onExpired]);
 
-  const waitMs = Number.isNaN(lockedUntil) ? null : Math.max(0, lockedUntil - now);
+  const waitMs = Number.isNaN(lockedUntil)
+    ? null
+    : Math.max(0, lockedUntil - now);
 
   return (
     <div

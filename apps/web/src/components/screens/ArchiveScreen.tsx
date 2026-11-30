@@ -1,6 +1,7 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Sparkles } from "lucide-react";
+import { ArchiveStatusNotice } from "../archive/ArchiveStatusNotice";
 import { MasteryBar } from "../archive/MasteryBar";
 import { SetCard } from "../archive/SetCard";
 import { Button, buttonStyles } from "../ui/Button";
@@ -35,7 +36,7 @@ function parseSubject(raw: string | null): SubjectId | "all" {
 }
 
 export function ArchiveScreen() {
-  const { sets, cards } = useArchive();
+  const { sets, cards, status, reload } = useArchive();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const subject = parseSubject(params.get("subject"));
@@ -108,8 +109,8 @@ export function ArchiveScreen() {
           Your study sets
         </h1>
         <p>
-          Every set you generate is saved in this browser, for this profile
-          only.
+          Every set you generate is saved to your account. Only you can see
+          them.
         </p>
         {sets.length > 0 ? (
           <div className="flex w-full flex-col gap-2">
@@ -126,7 +127,9 @@ export function ArchiveScreen() {
       </section>
 
       <section aria-label="Saved sets" className="flex min-w-0 flex-col gap-5">
-        {sets.length === 0 ? (
+        {status !== "ready" && sets.length === 0 ? (
+          <ArchiveStatusNotice status={status} onRetry={reload} />
+        ) : sets.length === 0 ? (
           <EmptyState
             title="Nothing saved yet"
             description="Generate your first set and it will appear here, ready to search, rate and revisit."

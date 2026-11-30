@@ -9,6 +9,7 @@ import { AnimatePresence } from "framer-motion";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Bookmark, Focus, Trash2 } from "lucide-react";
 import { CardCount } from "../archive/CardCount";
+import { ArchiveStatusNotice } from "../archive/ArchiveStatusNotice";
 import { CardRow } from "../archive/CardRow";
 import { MasteryBar } from "../archive/MasteryBar";
 import { SetTitle } from "../archive/SetTitle";
@@ -50,6 +51,8 @@ export function SetScreen() {
   const {
     sets,
     cards,
+    status,
+    reload,
     rateCard,
     toggleBookmark,
     removeCard,
@@ -99,6 +102,16 @@ export function SetScreen() {
     (cardId: string) => setPending({ kind: "card", cardId }),
     [],
   );
+
+  if (!data && status !== "ready") {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:py-20">
+        <div className="max-w-xl">
+          <ArchiveStatusNotice status={status} onRetry={reload} />
+        </div>
+      </div>
+    );
+  }
 
   if (!data) {
     return (

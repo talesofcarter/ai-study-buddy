@@ -1,13 +1,16 @@
 import { useRef, useState, type FormEvent } from "react";
 import { STARTER_DECK } from "../../data/starterDeck";
-import type { ProfileInput } from "../../hooks/useUser";
+import { toApiError } from "../../lib/api";
 import { validateEmail, validateName } from "../../lib/validation";
+import type { ProfileInput } from "../../types";
 import { FlashcardView } from "../flashcards/FlashcardView";
 import { Button } from "../ui/Button";
+import { ErrorNotice } from "../ui/ErrorNotice";
 import { TextField } from "../ui/TextField";
 
 interface OnboardingScreenProps {
-  onComplete: (profile: ProfileInput) => void;
+  /** Rejects with an ApiError when sign-in fails. */
+  onComplete: (profile: ProfileInput) => Promise<void>;
 }
 
 type FieldName = "name" | "email";
@@ -24,6 +27,8 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     email: false,
   });
   const [previewFlipped, setPreviewFlipped] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
@@ -37,16 +42,30 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
   const touch = (field: FieldName): void =>
     setTouched((current) => ({ ...current, [field]: true }));
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
+    if (submitting) return;
     setTouched({ name: true, email: true });
 
     if (!nameResult.valid) {
       nameRef.current?.focus();
-    } else if (!emailResult.valid) {
+      return;
+    }
+    if (!emailResult.valid) {
       emailRef.current?.focus();
-    } else {
-      onComplete({ name: nameResult.value, email: emailResult.value });
+      return;
+    }
+
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      await onComplete({ name: nameResult.value, email: emailResult.value });
+      // On success the app swaps this screen out, so `submitting` stays true.
+    } catch (reason) {
+      setSubmitError(toApiError(reason).message);
+      setSubmitting(false);
     }
   };
 
@@ -60,8 +79,8 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
           Turn your notes into cards you can flip, review and keep.
         </h1>
         <p className="max-w-prose text-lg text-muted">
-          Your cards are saved in this browser, so they are still here when you
-          come back.
+          Your cards are saved to your account, so they are still here on any
+          device when you come back.
         </p>
         {previewCard ? (
           <div className="hidden max-w-xl lg:block">
@@ -86,15 +105,18 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
           Set up your study desk
         </h2>
         <p className="mt-1 text-muted">
-          Add your name and email so your archive is labelled and ready next
-          time.
+          Add your name and email. Use the same email next time to get back to
+          your archive.
         </p>
 
         <form
           noValidate
-          onSubmit={handleSubmit}
+          onSubmit={(event) => void handleSubmit(event)}
           className="mt-6 flex flex-col gap-5"
         >
+          {submitError ? (
+            <ErrorNotice title="Couldn't sign you in" message={submitError} />
+          ) : null}
           <TextField
             ref={nameRef}
             label="Name"
@@ -115,7 +137,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
             type="email"
             inputMode="email"
             autoComplete="email"
-            hint="Stays in this browser. It is not sent anywhere."
+            hint="No password and no verification email. Use an address only you use."
             value={values.email}
             error={emailError}
             onChange={(event) =>
@@ -123,9 +145,15 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
             }
             onBlur={() => touch("email")}
           />
-          <Button type="submit" className="mt-1 w-full">
-            Start studying
+          <Button type="submit" disabled={submitting} className="mt-1 w-full">
+            {submitting ? "Signing in…" : "Start studying"}
           </Button>
+          {submitting ? (
+            <p role="status" className="text-sm text-muted">
+              The study server may take up to a minute to wake if it has been
+              idle.
+            </p>
+          ) : null}
         </form>
       </section>
     </div>
