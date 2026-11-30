@@ -3,13 +3,12 @@
   "private": true,
   "packageManager": "pnpm@10.26.1",
   "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "lint": "turbo lint",
-    "test": "turbo test",
-    "check-types": "turbo check-types"
+    "dev:api": "cd apps/api && .venv/bin/uvicorn app.main:app --reload --port 8000",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\""
   },
   "devDependencies": {
-    "turbo": "^2.11.13"
+    "turbo": "^2.11.13",
+    "concurrently": "^9.0.0"
   }
 }
