@@ -13,8 +13,10 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     jwt_ttl_days: int = 7
 
-    anthropic_api_key: str
-    anthropic_model: str = "claude-haiku-5-5"
+    # Hugging Face router: an OpenAI-compatible chat completions endpoint.
+    hf_token: str
+    hf_api_url: str = "https://router.huggingface.co/v1/chat/completions"
+    hf_model_id: str = "openai/gpt-oss-120b:together"
 
     cors_origins: str = "http://localhost:5173"
     environment: str = "development"

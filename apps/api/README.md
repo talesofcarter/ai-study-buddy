@@ -5,7 +5,7 @@ FastAPI · SQLAlchemy 2 (async) · PostgreSQL on Neon · Alembic.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env            # fill in DATABASE_URL, JWT_SECRET, ANTHROPIC_API_KEY
+cp .env.example .env            # fill in DATABASE_URL, JWT_SECRET, HF_TOKEN
 alembic upgrade head            # creates the tables
 uvicorn app.main:app --reload   # http://localhost:8000/docs
 ```
