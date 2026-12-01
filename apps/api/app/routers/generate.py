@@ -72,6 +72,7 @@ async def generate(
             for position, draft in enumerate(drafts)
         ]
         session.add(study_set)
+        await session.flush()  
         session.add_all(cards)
         await session.commit()
     except LLMError as exc:

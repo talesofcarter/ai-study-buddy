@@ -108,7 +108,11 @@ async def generate_cards(notes: str, subjects: list[str]) -> list[CardDraft]:
         raise LLMError(GENERIC_FAILURE) from exc
 
     if response.status_code in (401, 403):
-        log.error("Hugging Face rejected the token (HTTP %s). Check HF_TOKEN.", response.status_code)
+        log.error(
+            "LLM provider rejected the API key (HTTP %s) at %s. Check HF_TOKEN and HF_API_URL.",
+            response.status_code,
+            settings.hf_api_url,
+        )
         raise LLMError(GENERIC_FAILURE)
     if response.status_code == 429:
         raise LLMError("The card generator is busy right now. Try again in a moment.")
