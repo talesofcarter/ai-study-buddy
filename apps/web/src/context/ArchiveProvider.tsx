@@ -99,7 +99,8 @@ export function ArchiveProvider({ children }: { children: ReactNode }) {
   );
 
   const addGenerated = useCallback<ArchiveApi["addGenerated"]>(
-    (set, cards) => setArchive((current) => addSetToArchive(current, set, cards)),
+    (set, cards) =>
+      setArchive((current) => addSetToArchive(current, set, cards)),
     [],
   );
   const removeSet = useCallback<ArchiveApi["removeSet"]>(

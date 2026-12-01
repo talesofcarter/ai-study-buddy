@@ -17,6 +17,7 @@ import { ArchiveProvider } from "./context/ArchiveProvider";
 import { SessionProvider } from "./context/SessionProvider";
 import { useSession } from "./hooks/useSession";
 import { useTheme } from "./hooks/useTheme";
+import { Analytics } from "@vercel/analytics/react";
 
 function AppShell() {
   const { theme, toggleTheme } = useTheme();
@@ -47,7 +48,6 @@ function AppShell() {
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
           {user ? (
-            // key={email}: a different account always starts from a fresh archive.
             <ArchiveProvider key={user.email}>
               <Routes location={location}>
                 <Route
@@ -72,6 +72,7 @@ function AppShell() {
 export default function App() {
   return (
     <BrowserRouter>
+      <Analytics />
       <SessionProvider>
         <AppShell />
       </SessionProvider>
