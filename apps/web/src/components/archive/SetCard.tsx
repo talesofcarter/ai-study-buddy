@@ -11,6 +11,7 @@ interface SetCardProps {
   query: string;
 }
 
+/** One row of the archive list. Render inside a divided <ul>. */
 export function SetCard({ summary, query }: SetCardProps) {
   const { set, total, matches, counts } = summary;
   const easyShare = total > 0 ? Math.round((counts.easy / total) * 100) : 0;
@@ -19,45 +20,48 @@ export function SetCard({ summary, query }: SetCardProps) {
     <li>
       <Link
         to={`/archive/${set.id}`}
-        className="group flex h-full flex-col gap-4 rounded-card border border-line/25 bg-surface p-5 shadow-card transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="group flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-sunken/60 sm:flex-row sm:items-center sm:gap-6"
       >
-        <div className="flex flex-col gap-1">
-          <h2 className="font-card text-xl font-semibold leading-snug">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h2 className="truncate font-card text-lg font-semibold leading-snug">
             <Highlight text={set.title} query={query} />
           </h2>
-          <p className="text-sm text-muted">
-            {plural(total, "card")} · {formatDate(set.createdAt)}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
+            <span>
+              {plural(total, "card")} · {formatDate(set.createdAt)}
+            </span>
+            {set.subjects.length > 0 ? (
+              <ul aria-label="Subjects" className="flex flex-wrap gap-1.5">
+                {set.subjects.map((id) => (
+                  <li
+                    key={id}
+                    className="rounded-full border border-line/30 px-2 text-xs"
+                  >
+                    {subjectLabel(id)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         </div>
 
-        {set.subjects.length > 0 ? (
-          <ul aria-label="Subjects" className="flex flex-wrap gap-1.5">
-            {set.subjects.map((id) => (
-              <li
-                key={id}
-                className="rounded-full border border-line/30 px-2.5 text-xs text-muted"
-              >
-                {subjectLabel(id)}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        <div className="mt-auto flex flex-col gap-2">
-          <MasteryBar counts={counts} />
-          <div className="flex items-center justify-between gap-2 text-sm text-muted">
-            <span>{easyShare}% easy</span>
-            {matches > 0 ? (
-              <span className="font-bold text-ink">
-                {plural(matches, "matching card")}
-              </span>
-            ) : (
-              <ArrowRight
-                className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                aria-hidden="true"
-              />
-            )}
+        <div className="flex items-center gap-4 sm:w-60 sm:shrink-0">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <MasteryBar counts={counts} />
+            <span className="text-xs tabular-nums text-muted">
+              {easyShare}% easy
+            </span>
           </div>
+          {matches > 0 ? (
+            <span className="shrink-0 text-sm font-bold text-ink">
+              {plural(matches, "match", "matches")}
+            </span>
+          ) : (
+            <ArrowRight
+              className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          )}
         </div>
       </Link>
     </li>

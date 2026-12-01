@@ -71,7 +71,9 @@ export function GeneratorForm({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-line/25 bg-surface shadow-card">
       <header className="border-b border-line/15 px-5 py-3 sm:px-6">
         <h2 className="font-card text-xl font-semibold">New set</h2>
-        <p className="text-sm text-muted">Paste your notes and pick subjects.</p>
+        <p className="text-sm text-muted">
+          Paste your notes and pick subjects.
+        </p>
       </header>
 
       <form
@@ -84,7 +86,10 @@ export function GeneratorForm({
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 sm:px-6">
           {error ? (
             <div ref={errorRef}>
-              <ErrorNotice title="Couldn't generate your cards" message={error} />
+              <ErrorNotice
+                title="Couldn't generate your cards"
+                message={error}
+              />
             </div>
           ) : null}
 

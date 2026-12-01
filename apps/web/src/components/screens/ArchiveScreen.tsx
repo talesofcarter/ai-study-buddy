@@ -2,8 +2,8 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Sparkles } from "lucide-react";
 import { ArchiveStatusNotice } from "../archive/ArchiveStatusNotice";
-import { MasteryBar } from "../archive/MasteryBar";
 import { SetCard } from "../archive/SetCard";
+import { StatStrip } from "../archive/StatStrip";
 import { Button, buttonStyles } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { FilterChips, type ChipOption } from "../ui/FilterChips";
@@ -96,68 +96,64 @@ export function ArchiveScreen() {
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-14 lg:py-14">
-      <section
-        aria-labelledby="archive-title"
-        className="flex flex-col items-start gap-4"
-      >
-        <span className="highlight text-sm font-bold leading-8">Archive</span>
-        <h1
-          id="archive-title"
-          className="font-card text-3xl font-semibold leading-tight"
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:py-12">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <section
+          aria-labelledby="archive-title"
+          className="flex flex-col items-start gap-1"
         >
-          Your study sets
-        </h1>
-        <p>
-          Every set you generate is saved to your account. Only you can see
-          them.
-        </p>
-        {sets.length > 0 ? (
-          <div className="flex w-full flex-col gap-2">
-            <MasteryBar counts={totals} />
-            <p className="text-sm tabular-nums text-muted">
-              {plural(sets.length, "set")} · {plural(cards.length, "card")}
-            </p>
-          </div>
-        ) : null}
+          <span className="highlight text-sm font-bold leading-8">Archive</span>
+          <h1
+            id="archive-title"
+            className="font-card text-3xl font-semibold leading-tight"
+          >
+            Your study sets
+          </h1>
+          <p className="text-muted">
+            Saved to your account. Only you can see them.
+          </p>
+        </section>
         <Link to="/generate" className={buttonStyles("primary")}>
           <Sparkles className="h-5 w-5" aria-hidden="true" />
           New set
         </Link>
-      </section>
+      </header>
 
-      <section aria-label="Saved sets" className="flex min-w-0 flex-col gap-5">
-        {status !== "ready" && sets.length === 0 ? (
-          <ArchiveStatusNotice status={status} onRetry={reload} />
-        ) : sets.length === 0 ? (
-          <EmptyState
-            title="Nothing saved yet"
-            description="Generate your first set and it will appear here, ready to search, rate and revisit."
-            action={
-              <Link to="/generate" className={buttonStyles("secondary")}>
-                Go to the generator
-              </Link>
-            }
+      {status !== "ready" && sets.length === 0 ? (
+        <ArchiveStatusNotice status={status} onRetry={reload} />
+      ) : sets.length === 0 ? (
+        <EmptyState
+          title="Nothing saved yet"
+          description="Generate your first set and it will appear here, ready to search, rate and revisit."
+          action={
+            <Link to="/generate" className={buttonStyles("secondary")}>
+              Go to the generator
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          <StatStrip
+            stats={[
+              { label: "Sets", value: sets.length },
+              { label: "Cards", value: cards.length },
+            ]}
+            counts={totals}
           />
-        ) : (
-          <>
+
+          <section aria-label="Saved sets" className="flex flex-col gap-4">
             <div className="flex flex-col gap-3">
-              <SearchField
-                label="Search the archive"
-                placeholder="Search sets, questions, answers…"
-                value={query}
-                onChange={(value) => {
-                  setQuery(value);
-                  update("q", value, "");
-                }}
-              />
-              <FilterChips
-                label="Filter by subject"
-                options={subjectOptions}
-                value={activeSubject}
-                onChange={(value) => update("subject", value, "all")}
-              />
-              <div className="flex justify-end">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <SearchField
+                  className="flex-1"
+                  label="Search the archive"
+                  placeholder="Search sets, questions, answers…"
+                  value={query}
+                  onChange={(value) => {
+                    setQuery(value);
+                    update("q", value, "");
+                  }}
+                />
                 <SelectField
                   label="Sort"
                   value={sort}
@@ -165,6 +161,12 @@ export function ArchiveScreen() {
                   onChange={(value) => update("sort", value, "newest")}
                 />
               </div>
+              <FilterChips
+                label="Filter by subject"
+                options={subjectOptions}
+                value={activeSubject}
+                onChange={(value) => update("subject", value, "all")}
+              />
             </div>
 
             <p
@@ -176,7 +178,7 @@ export function ArchiveScreen() {
             </p>
 
             {summaries.length > 0 ? (
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="divide-y divide-line/15 overflow-hidden rounded-card border border-line/25 bg-surface shadow-card">
                 {summaries.map((summary) => (
                   <SetCard
                     key={summary.set.id}
@@ -198,9 +200,9 @@ export function ArchiveScreen() {
                 }
               />
             )}
-          </>
-        )}
-      </section>
+          </section>
+        </>
+      )}
     </div>
   );
 }
